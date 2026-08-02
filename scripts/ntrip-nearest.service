@@ -1,0 +1,29 @@
+[Unit]
+Description=NTRIP-Nearest NTRIP proxy with nearest-base selection
+Documentation=https://github.com/gkirk/NTRIP-Nearest
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ntrip-nearest
+Group=ntrip-nearest
+EnvironmentFile=-/etc/default/ntrip-nearest
+ExecStart=/usr/local/bin/ntrip-nearest --admin 127.0.0.1:7009 ${EXTRA_OPTS}
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6
+RestrictRealtime=true
+LockPersonality=true
+RestrictSUIDSGID=true
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
