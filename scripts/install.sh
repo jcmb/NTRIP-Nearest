@@ -59,8 +59,8 @@ install -m 755 "$BINARY_SRC" "$INSTALL_BIN"
 if [[ ! -f "$DEFAULTS_FILE" ]]; then
 	cat >"$DEFAULTS_FILE" <<'EOF'
 # Extra flags passed to ntrip-nearest.
-# Debug logging: EXTRA_OPTS="--verbose=1"
-# Wire HTTP dumps (includes sensitive data): EXTRA_OPTS="--verbose=2"
+# Debug logging: EXTRA_OPTS="-verbose"
+# Wire HTTP dumps (includes sensitive data): EXTRA_OPTS="-verbose 2"
 EXTRA_OPTS=
 EOF
 	chmod 644 "$DEFAULTS_FILE"

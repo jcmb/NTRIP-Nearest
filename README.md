@@ -29,7 +29,7 @@ By default:
 
 | Service | Address | Notes |
 |---------|---------|-------|
-| NTRIP | `:2101` | All interfaces |
+| NTRIP | `0.0.0.0:2101` | All IPv4 interfaces |
 | Admin UI | `127.0.0.1:7009` | Localhost only |
 | Upstream | `ibss.trimbleos.com:2101` | Trimble IBSS |
 

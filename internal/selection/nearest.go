@@ -10,13 +10,18 @@ import (
 
 const positionEpsilon = 1e-4
 
-// SelectNearest picks the closest stream to lat/lon. When multiple mountpoints share
-// the same position at the minimum distance, CMRx is preferred over RTCM 3.
-func SelectNearest(streams []ntrip.StreamEntry, lat, lon float64) (ntrip.StreamEntry, float64, bool) {
+// SelectNearest picks the closest stream to lat/lon. Streams whose Identifier is a
+// Trimble serial (4 digits, letter, 5 digits) contained in username (case-insensitive)
+// are skipped. When multiple mountpoints share the same position at the minimum
+// distance, CMRx is preferred over RTCM 3.
+func SelectNearest(streams []ntrip.StreamEntry, lat, lon float64, username string) (ntrip.StreamEntry, float64, bool) {
 	var candidates []ntrip.StreamDistance
 	minDist := math.MaxFloat64
 
 	for _, stream := range streams {
+		if trimbleSerialExcludedForUsername(username, stream.Identifier) {
+			continue
+		}
 		if !hasPosition(stream) {
 			continue
 		}
@@ -91,4 +96,45 @@ func formatRank(format string) int {
 		return 1
 	}
 	return 2
+}
+
+func trimbleSerialExcludedForUsername(username, id string) bool {
+	if !isTrimbleSerialID(id) {
+		return false
+	}
+	return idContainedInUsername(username, id)
+}
+
+// isTrimbleSerialID reports whether id is Trimble serial format: 4 digits, letter, 5 digits.
+func isTrimbleSerialID(id string) bool {
+	id = strings.TrimSpace(id)
+	if len(id) != 10 {
+		return false
+	}
+	for i := 0; i < 4; i++ {
+		if id[i] < '0' || id[i] > '9' {
+			return false
+		}
+	}
+	if !isASCIILetter(id[4]) {
+		return false
+	}
+	for i := 5; i < 10; i++ {
+		if id[i] < '0' || id[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func isASCIILetter(b byte) bool {
+	return (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z')
+}
+
+func idContainedInUsername(username, id string) bool {
+	id = strings.TrimSpace(id)
+	if username == "" || id == "" {
+		return false
+	}
+	return strings.Contains(strings.ToLower(username), strings.ToLower(id))
 }

@@ -52,12 +52,13 @@ func New(cfg config.Config, reg *registry.Registry, logger *slog.Logger) *Server
 }
 
 func (s *Server) ListenAndServe(ctx context.Context) error {
-	ln, err := net.Listen("tcp", s.listenAddr)
+	network, addr := resolveListenAddr(s.listenAddr)
+	ln, err := net.Listen(network, addr)
 	if err != nil {
 		return err
 	}
 	defer ln.Close()
-	s.logger.Info("ntrip listening", "addr", s.listenAddr)
+	s.logger.Info("ntrip listening", "network", network, "addr", addr, "configured", s.listenAddr)
 
 	go func() {
 		<-ctx.Done()
@@ -378,7 +379,7 @@ func (s *Server) runNearest(ctx context.Context, conn net.Conn, reader *bufio.Re
 	)
 	s.recordUserPosition(cred.Username, pos.Latitude, pos.Longitude)
 
-	streamEntry, distM, ok := selection.SelectNearest(table.Streams, pos.Latitude, pos.Longitude)
+	streamEntry, distM, ok := selection.SelectNearest(table.Streams, pos.Latitude, pos.Longitude, cred.Username)
 	if !ok {
 		s.logger.Warn("nearest no base", "remote", remote, "user", cred.Username)
 		ntripproto.WriteError(conn, 404, "No base station found", req.IsV1)
@@ -568,7 +569,7 @@ func (ns *nearestSession) onGGA(pos nmea.Position) {
 		return
 	}
 
-	entry, distM, ok := selection.SelectNearest(ns.table.Streams, pos.Latitude, pos.Longitude)
+	entry, distM, ok := selection.SelectNearest(ns.table.Streams, pos.Latitude, pos.Longitude, ns.cred.Username)
 	if !ok || entry.Mountpoint == ns.mountpoint {
 		return
 	}

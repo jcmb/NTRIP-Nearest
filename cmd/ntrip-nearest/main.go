@@ -17,7 +17,7 @@ import (
 	"github.com/gkirk/NTRIP-Nearest/internal/server"
 )
 
-var version = "1.0.13"
+var version = "1.0.17"
 
 func main() {
 	cfg := config.Default()
@@ -25,8 +25,11 @@ func main() {
 	adminAddr := flag.String("admin", cfg.AdminAddr, "Admin HTTP listen address")
 	upstreamHost := flag.String("upstream-host", cfg.UpstreamHost, "Upstream caster hostname")
 	upstreamPort := flag.Int("upstream-port", cfg.UpstreamPort, "Upstream caster port")
-	verboseLevel := flag.Int("verbose", 0, "Log verbosity: 1=debug, 2=debug+wire HTTP dumps")
-	flag.Parse()
+	verboseLevel := flag.Int("verbose", 0, "Log verbosity: -verbose (=1), -verbose=2 or -verbose 2 (wire dumps)")
+	if err := flag.CommandLine.Parse(normalizeVerboseArgs(os.Args[1:])); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 
 	cfg.ListenAddr = *listen
 	cfg.AdminAddr = *adminAddr

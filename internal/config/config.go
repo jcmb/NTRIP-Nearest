@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	DefaultListenAddr     = ":2101"
+	DefaultListenAddr     = "0.0.0.0:2101"
 	DefaultAdminAddr      = "127.0.0.1:7009"
 	DefaultUpstreamHost   = "ibss.trimbleos.com"
 	DefaultUpstreamPort   = 2101

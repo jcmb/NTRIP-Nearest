@@ -6,7 +6,7 @@ All settings are command-line flags. There is no config file; production overrid
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--listen` | `:2101` | NTRIP TCP listen address |
+| `--listen` | `0.0.0.0:2101` | NTRIP TCP listen address (`:2101` is treated as `0.0.0.0:2101` on IPv4) |
 | `--admin` | `127.0.0.1:7009` | Admin HTTP listen address |
 | `--upstream-host` | `ibss.trimbleos.com` | Upstream caster hostname |
 | `--upstream-port` | `2101` | Upstream caster port |
@@ -29,9 +29,10 @@ These are not exposed as flags (defined in `internal/config`):
 
 ### NTRIP (`--listen`)
 
-- `:2101` — all interfaces (default)
+- `0.0.0.0:2101` — all IPv4 interfaces (default)
+- `:2101` — shorthand; bound as `0.0.0.0:2101` (explicit IPv4, not IPv6-only)
 - `127.0.0.1:2101` — localhost only
-- `0.0.0.0:2101` — explicit all interfaces
+- `[::]:2101` — IPv6 only (use when you need IPv6 explicitly)
 
 Use firewall rules to restrict who can reach NTRIP in production.
 
@@ -42,11 +43,11 @@ Use firewall rules to restrict who can reach NTRIP in production.
 
 ## Logging verbosity (`--verbose`)
 
-| Level | Flag | What is logged |
-|-------|------|----------------|
+| Level | Usage | What is logged |
+|-------|-------|----------------|
 | 0 | (default) | Info: connections, mode, mountpoints, lat/lon at Info |
-| 1 | `--verbose=1` | Debug: redacted HTTP requests, upstream dial details, per-line client data |
-| 2 | `--verbose=2` | Debug plus **wire** dumps (raw HTTP bytes on the wire) |
+| 1 | `-verbose` or `-verbose=1` or `-verbose 1` | Debug: redacted HTTP requests, upstream dial details, per-line client data |
+| 2 | `-verbose=2` or `-verbose 2` | Debug plus **wire** dumps (raw HTTP bytes on the wire) |
 
 **Warning:** Level 2 can log credential material in Base64 on the wire. Use only for short-lived debugging, never in production systemd defaults.
 
@@ -71,7 +72,7 @@ TLS is not implemented; use network segmentation or a TLS wrapper if required.
 EXTRA_OPTS="--listen :2101 --upstream-host ibss.trimbleos.com"
 
 # Debug (not recommended in production)
-# EXTRA_OPTS="--verbose=1"
+# EXTRA_OPTS="-verbose"
 ```
 
 The systemd unit always passes `--admin 127.0.0.1:7009`; override with care if you add `--admin` in `EXTRA_OPTS` (later flags depend on how the binary parses duplicates).
@@ -81,7 +82,7 @@ The systemd unit always passes `--admin 127.0.0.1:7009`; override with care if y
 Local development with debug logging:
 
 ```bash
-go run ./cmd/ntrip-nearest --verbose=1
+go run ./cmd/ntrip-nearest -verbose
 ```
 
 Listen only on localhost, custom upstream:
@@ -93,5 +94,5 @@ ntrip-nearest --listen 127.0.0.1:2101 --upstream-host ibss.trimbleos.com --upstr
 Wire-level debugging:
 
 ```bash
-ntrip-nearest --verbose=2
+ntrip-nearest -verbose 2
 ```

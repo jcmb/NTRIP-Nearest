@@ -68,6 +68,7 @@ If the client credentials are accepted by IBSS (authorized streams in the respon
 Implemented in `internal/selection/nearest.go`:
 
 - Distance: haversine via `github.com/peinser/go-ntrip`
+- STR entries whose **Identifier** is a Trimble serial (`NNNNLNNNNN`, e.g. `5346K47153`) and appears in the username (case-insensitive) are excluded
 - STR entries without valid lat/lon (including `0;0`) are skipped
 - Mountpoints within 0.5 m of the minimum distance are treated as tied
 - Tie-break at the same position: **CMRx** preferred over **RTCM 3**, then other formats
