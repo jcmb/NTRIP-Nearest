@@ -10,6 +10,8 @@ import (
 	"github.com/gkirk/NTRIP-Nearest/internal/registry"
 )
 
+const timeSecond = "2006-01-02 15:04:05"
+
 var pageTmpl = template.Must(template.New("admin").Parse(`<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -41,7 +43,8 @@ tr:nth-child(even) { background: #fafafa; }
 <th>Latitude</th>
 <th>Longitude</th>
 <th>Distance (m)</th>
-<th>Connected</th>
+<th>Connected at</th>
+<th>Time connected</th>
 </tr>
 </thead>
 <tbody>
@@ -55,6 +58,7 @@ tr:nth-child(even) { background: #fafafa; }
 <td>{{printf "%.6f" .Longitude}}</td>
 <td>{{printf "%.0f" .DistanceM}}</td>
 <td>{{.ConnectedAt}}</td>
+<td>{{.ConnectedFor}}</td>
 </tr>
 {{end}}
 </tbody>
@@ -80,22 +84,31 @@ func (s *Server) Handler() http.Handler {
 	return mux
 }
 
+type roverRow struct {
+	RemoteAddr   string
+	Username     string
+	Mode         string
+	Mountpoint   string
+	Latitude     float64
+	Longitude    float64
+	DistanceM    float64
+	ConnectedAt  string
+	ConnectedFor string
+}
+
 type pageData struct {
 	Now    string
 	Count  int
-	Rovers []registry.RoverState
+	Rovers []roverRow
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/" {
-		http.NotFound(w, r)
-		return
-	}
-	rovers := s.sortRovers(s.reg.Snapshot())
+	now := time.Now()
+	rows := s.roverRows(now, s.reg.Snapshot())
 	data := pageData{
-		Now:    time.Now().Format(time.RFC3339),
-		Count:  len(rovers),
-		Rovers: rovers,
+		Now:    now.Local().Format(timeSecond),
+		Count:  len(rows),
+		Rovers: rows,
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := pageTmpl.Execute(w, data); err != nil {
@@ -104,25 +117,57 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
-	rovers := s.sortRovers(s.reg.Snapshot())
+	now := time.Now()
+	rows := s.roverRows(now, s.reg.Snapshot())
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"count":%d,"rovers":`, len(rovers))
-	for i, rv := range rovers {
+	fmt.Fprintf(w, `{"count":%d,"updated_at":%q,"rovers":`, len(rows), now.Local().Format(timeSecond))
+	for i, rv := range rows {
 		if i > 0 {
 			w.Write([]byte(","))
 		}
-		fmt.Fprintf(w, `{"remote_addr":%q,"username":%q,"mode":%q,"mountpoint":%q,"latitude":%f,"longitude":%f,"distance_m":%f,"connected_at":%q}`,
-			rv.RemoteAddr, rv.Username, rv.Mode, rv.Mountpoint, rv.Latitude, rv.Longitude, rv.DistanceM, rv.ConnectedAt.Format(time.RFC3339))
+		fmt.Fprintf(w, `{"remote_addr":%q,"username":%q,"mode":%q,"mountpoint":%q,"latitude":%f,"longitude":%f,"distance_m":%f,"connected_at":%q,"connected_for":%q}`,
+			rv.RemoteAddr, rv.Username, rv.Mode, rv.Mountpoint, rv.Latitude, rv.Longitude, rv.DistanceM, rv.ConnectedAt, rv.ConnectedFor)
 	}
 	w.Write([]byte("}\n"))
 }
 
-func (s *Server) sortRovers(rovers []registry.RoverState) []registry.RoverState {
+func (s *Server) roverRows(now time.Time, rovers []registry.RoverState) []roverRow {
 	sort.Slice(rovers, func(i, j int) bool {
 		return rovers[i].ConnectedAt.Before(rovers[j].ConnectedAt)
 	})
-	for i := range rovers {
-		rovers[i].ConnectedAt = rovers[i].ConnectedAt.Local()
+	rows := make([]roverRow, 0, len(rovers))
+	for _, rv := range rovers {
+		at := rv.ConnectedAt.Local()
+		rows = append(rows, roverRow{
+			RemoteAddr:   rv.RemoteAddr,
+			Username:     rv.Username,
+			Mode:         rv.Mode,
+			Mountpoint:   rv.Mountpoint,
+			Latitude:     rv.Latitude,
+			Longitude:    rv.Longitude,
+			DistanceM:    rv.DistanceM,
+			ConnectedAt:  at.Format(timeSecond),
+			ConnectedFor: formatConnectedDuration(now.Sub(rv.ConnectedAt)),
+		})
 	}
-	return rovers
+	return rows
+}
+
+func formatConnectedDuration(d time.Duration) string {
+	if d < 0 {
+		d = 0
+	}
+	d = d.Round(time.Second)
+	h := d / time.Hour
+	d -= h * time.Hour
+	m := d / time.Minute
+	d -= m * time.Minute
+	s := d / time.Second
+	if h > 0 {
+		return fmt.Sprintf("%dh %dm %ds", h, m, s)
+	}
+	if m > 0 {
+		return fmt.Sprintf("%dm %ds", m, s)
+	}
+	return fmt.Sprintf("%ds", s)
 }

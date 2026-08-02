@@ -17,7 +17,7 @@ import (
 	"github.com/gkirk/NTRIP-Nearest/internal/server"
 )
 
-var version = "1.0.17"
+var version = "1.0.18"
 
 func main() {
 	cfg := config.Default()
