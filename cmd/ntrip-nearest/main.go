@@ -17,7 +17,7 @@ import (
 	"github.com/gkirk/NTRIP-Nearest/internal/server"
 )
 
-var version = "1.0.19"
+var version = "1.0.20"
 
 func main() {
 	cfg := config.Default()
@@ -51,7 +51,7 @@ func main() {
 
 	reg := registry.New()
 	ntripSrv := server.New(cfg, reg, logger)
-	adminSrv := admin.New(reg)
+	adminSrv := admin.New(reg, version)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()

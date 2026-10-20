@@ -31,7 +31,7 @@ tr:nth-child(even) { background: #fafafa; }
 </head>
 <body>
 <h1>NTRIP-Nearest — Active Rovers</h1>
-<p class="meta">Updated {{.Now}} · {{.Count}} online</p>
+<p class="meta">Updated {{.Now}} · {{.Count}} online · v{{.Version}}</p>
 {{if .Rovers}}
 <table>
 <thead>
@@ -70,11 +70,12 @@ tr:nth-child(even) { background: #fafafa; }
 </html>`))
 
 type Server struct {
-	reg *registry.Registry
+	reg     *registry.Registry
+	version string
 }
 
-func New(reg *registry.Registry) *Server {
-	return &Server{reg: reg}
+func New(reg *registry.Registry, version string) *Server {
+	return &Server{reg: reg, version: version}
 }
 
 func (s *Server) Handler() http.Handler {
@@ -97,18 +98,20 @@ type roverRow struct {
 }
 
 type pageData struct {
-	Now    string
-	Count  int
-	Rovers []roverRow
+	Now     string
+	Count   int
+	Version string
+	Rovers  []roverRow
 }
 
 func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	rows := s.roverRows(now, s.reg.Snapshot())
 	data := pageData{
-		Now:    now.Local().Format(timeSecond),
-		Count:  len(rows),
-		Rovers: rows,
+		Now:     now.Local().Format(timeSecond),
+		Count:   len(rows),
+		Version: s.version,
+		Rovers:  rows,
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	if err := pageTmpl.Execute(w, data); err != nil {
@@ -120,7 +123,7 @@ func (s *Server) handleAPI(w http.ResponseWriter, r *http.Request) {
 	now := time.Now()
 	rows := s.roverRows(now, s.reg.Snapshot())
 	w.Header().Set("Content-Type", "application/json")
-	fmt.Fprintf(w, `{"count":%d,"updated_at":%q,"rovers":`, len(rows), now.Local().Format(timeSecond))
+	fmt.Fprintf(w, `{"count":%d,"updated_at":%q,"version":%q,"rovers":`, len(rows), now.Local().Format(timeSecond), s.version)
 	for i, rv := range rows {
 		if i > 0 {
 			w.Write([]byte(","))
