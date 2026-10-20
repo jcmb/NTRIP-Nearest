@@ -17,7 +17,7 @@ import (
 	"github.com/gkirk/NTRIP-Nearest/internal/server"
 )
 
-var version = "1.0.18"
+var version = "1.0.19"
 
 func main() {
 	cfg := config.Default()
@@ -26,6 +26,11 @@ func main() {
 	upstreamHost := flag.String("upstream-host", cfg.UpstreamHost, "Upstream caster hostname")
 	upstreamPort := flag.Int("upstream-port", cfg.UpstreamPort, "Upstream caster port")
 	verboseLevel := flag.Int("verbose", 0, "Log verbosity: -verbose (=1), -verbose=2 or -verbose 2 (wire dumps)")
+	flag.Usage = func() {
+		fmt.Fprintf(flag.CommandLine.Output(), "NTRIP-Nearest version %s\n\n", version)
+		fmt.Fprintf(flag.CommandLine.Output(), "Usage of %s:\n", os.Args[0])
+		flag.PrintDefaults()
+	}
 	if err := flag.CommandLine.Parse(normalizeVerboseArgs(os.Args[1:])); err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(2)
